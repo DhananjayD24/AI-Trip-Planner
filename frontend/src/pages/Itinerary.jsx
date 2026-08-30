@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   DndContext,
   closestCenter,
@@ -33,369 +33,370 @@ import {
   X,
   Save,
 } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 // ============================================================
 // DUMMY TRIP DATA
 // ============================================================
 
-const initialTrip = {
-  from: "Pune",
-  destination: "Goa",
-  days: 4,
+// const initialTrip = {
+//   from: "Pune",
+//   destination: "Goa",
+//   days: 4,
 
-  suggestedPlaces: [
-    {
-      id: "place-1",
-      title: "Baga Beach",
-      category: "must-visit",
-      duration: 120,
-      cost: 0,
-    },
-    {
-      id: "place-2",
-      title: "Fort Aguada",
-      category: "must-visit",
-      duration: 90,
-      cost: 50,
-    },
-    {
-      id: "place-3",
-      title: "Dona Paula",
-      category: "beautiful",
-      duration: 75,
-      cost: 0,
-    },
-    {
-      id: "place-4",
-      title: "Basilica of Bom Jesus",
-      category: "must-visit",
-      duration: 60,
-      cost: 0,
-    },
-    {
-      id: "place-5",
-      title: "Fontainhas",
-      category: "beautiful",
-      duration: 90,
-      cost: 100,
-    },
-    {
-      id: "place-6",
-      title: "Chapora Fort",
-      category: "should-visit",
-      duration: 90,
-      cost: 0,
-    },
-    {
-      id: "place-7",
-      title: "Anjuna Beach",
-      category: "should-visit",
-      duration: 120,
-      cost: 0,
-    },
-  ],
+//   suggestedPlaces: [
+//     {
+//       id: "place-1",
+//       title: "Baga Beach",
+//       category: "must-visit",
+//       duration: 120,
+//       cost: 0,
+//     },
+//     {
+//       id: "place-2",
+//       title: "Fort Aguada",
+//       category: "must-visit",
+//       duration: 90,
+//       cost: 50,
+//     },
+//     {
+//       id: "place-3",
+//       title: "Dona Paula",
+//       category: "beautiful",
+//       duration: 75,
+//       cost: 0,
+//     },
+//     {
+//       id: "place-4",
+//       title: "Basilica of Bom Jesus",
+//       category: "must-visit",
+//       duration: 60,
+//       cost: 0,
+//     },
+//     {
+//       id: "place-5",
+//       title: "Fontainhas",
+//       category: "beautiful",
+//       duration: 90,
+//       cost: 100,
+//     },
+//     {
+//       id: "place-6",
+//       title: "Chapora Fort",
+//       category: "should-visit",
+//       duration: 90,
+//       cost: 0,
+//     },
+//     {
+//       id: "place-7",
+//       title: "Anjuna Beach",
+//       category: "should-visit",
+//       duration: 120,
+//       cost: 0,
+//     },
+//   ],
 
-  itinerary: [
-    {
-      id: "day-1",
-      dayNumber: 1,
-      date: "Monday",
-      items: [
-        {
-          id: "breakfast-1",
-          type: "meal",
-          mealType: "breakfast",
-          title: "Breakfast",
-          duration: 45,
-          cost: 300,
-          options: [
-            "Anna Idli",
-            "Rohit Vadewale",
-            "Cafe Tato",
-          ],
-        },
-        {
-          id: "location-1",
-          type: "location",
-          title: "Baga Beach",
-          category: "must-visit",
-          duration: 120,
-          cost: 0,
-        },
-        {
-          id: "location-2",
-          type: "location",
-          title: "Fort Aguada",
-          category: "must-visit",
-          duration: 90,
-          cost: 50,
-        },
-        {
-          id: "lunch-1",
-          type: "meal",
-          mealType: "lunch",
-          title: "Lunch",
-          duration: 60,
-          cost: 500,
-          options: [
-            "Britto's",
-            "Infantaria",
-            "Fat Fish",
-          ],
-        },
-        {
-          id: "location-3",
-          type: "location",
-          title: "Dona Paula",
-          category: "beautiful",
-          duration: 75,
-          cost: 0,
-        },
-        {
-          id: "dinner-1",
-          type: "meal",
-          mealType: "dinner",
-          title: "Dinner",
-          duration: 60,
-          cost: 600,
-          options: [
-            "Pousada By The Beach",
-            "Souza Lobo",
-            "Thalassa",
-          ],
-        },
-        {
-          id: "stay-1",
-          type: "stay",
-          title: "Night Stay",
-          location: "Calangute / Baga",
-          checkIn: "Day 1",
-          checkOut: "Day 2",
-          options: [
-            "BloomSuites Calangute",
-            "Fairfield by Marriott Anjuna",
-            "Resort Rio",
-          ],
-        },
-      ],
-    },
+//   itinerary: [
+//     {
+//       id: "day-1",
+//       dayNumber: 1,
+//       date: "Monday",
+//       items: [
+//         {
+//           id: "breakfast-1",
+//           type: "meal",
+//           mealType: "breakfast",
+//           title: "Breakfast",
+//           duration: 45,
+//           cost: 300,
+//           options: [
+//             "Anna Idli",
+//             "Rohit Vadewale",
+//             "Cafe Tato",
+//           ],
+//         },
+//         {
+//           id: "location-1",
+//           type: "location",
+//           title: "Baga Beach",
+//           category: "must-visit",
+//           duration: 120,
+//           cost: 0,
+//         },
+//         {
+//           id: "location-2",
+//           type: "location",
+//           title: "Fort Aguada",
+//           category: "must-visit",
+//           duration: 90,
+//           cost: 50,
+//         },
+//         {
+//           id: "lunch-1",
+//           type: "meal",
+//           mealType: "lunch",
+//           title: "Lunch",
+//           duration: 60,
+//           cost: 500,
+//           options: [
+//             "Britto's",
+//             "Infantaria",
+//             "Fat Fish",
+//           ],
+//         },
+//         {
+//           id: "location-3",
+//           type: "location",
+//           title: "Dona Paula",
+//           category: "beautiful",
+//           duration: 75,
+//           cost: 0,
+//         },
+//         {
+//           id: "dinner-1",
+//           type: "meal",
+//           mealType: "dinner",
+//           title: "Dinner",
+//           duration: 60,
+//           cost: 600,
+//           options: [
+//             "Pousada By The Beach",
+//             "Souza Lobo",
+//             "Thalassa",
+//           ],
+//         },
+//         {
+//           id: "stay-1",
+//           type: "stay",
+//           title: "Night Stay",
+//           location: "Calangute / Baga",
+//           checkIn: "Day 1",
+//           checkOut: "Day 2",
+//           options: [
+//             "BloomSuites Calangute",
+//             "Fairfield by Marriott Anjuna",
+//             "Resort Rio",
+//           ],
+//         },
+//       ],
+//     },
 
-    {
-      id: "day-2",
-      dayNumber: 2,
-      date: "Tuesday",
-      items: [
-        {
-          id: "breakfast-2",
-          type: "meal",
-          mealType: "breakfast",
-          title: "Breakfast",
-          duration: 45,
-          cost: 300,
-          options: [
-            "Cafe Tato",
-            "Cafe Bhonsle",
-            "Aunty Maria",
-          ],
-        },
-        {
-          id: "location-4",
-          type: "location",
-          title: "Basilica of Bom Jesus",
-          category: "must-visit",
-          duration: 60,
-          cost: 0,
-        },
-        {
-          id: "location-5",
-          type: "location",
-          title: "Fontainhas",
-          category: "beautiful",
-          duration: 90,
-          cost: 100,
-        },
-        {
-          id: "lunch-2",
-          type: "meal",
-          mealType: "lunch",
-          title: "Lunch",
-          duration: 60,
-          cost: 500,
-          options: [
-            "Viva Panjim",
-            "Ritz Classic",
-            "Kokni Kanteen",
-          ],
-        },
-        {
-          id: "dinner-2",
-          type: "meal",
-          mealType: "dinner",
-          title: "Dinner",
-          duration: 60,
-          cost: 600,
-          options: [
-            "The Fisherman's Wharf",
-            "Black Sheep Bistro",
-            "Bombil",
-          ],
-        },
-        {
-          id: "stay-2",
-          type: "stay",
-          title: "Night Stay",
-          location: "Panjim",
-          checkIn: "Day 2",
-          checkOut: "Day 3",
-          options: [
-            "Ginger Goa Panjim",
-            "WelcomHeritage Panjim Inn",
-            "Country Inn Panjim",
-          ],
-        },
-      ],
-    },
+//     {
+//       id: "day-2",
+//       dayNumber: 2,
+//       date: "Tuesday",
+//       items: [
+//         {
+//           id: "breakfast-2",
+//           type: "meal",
+//           mealType: "breakfast",
+//           title: "Breakfast",
+//           duration: 45,
+//           cost: 300,
+//           options: [
+//             "Cafe Tato",
+//             "Cafe Bhonsle",
+//             "Aunty Maria",
+//           ],
+//         },
+//         {
+//           id: "location-4",
+//           type: "location",
+//           title: "Basilica of Bom Jesus",
+//           category: "must-visit",
+//           duration: 60,
+//           cost: 0,
+//         },
+//         {
+//           id: "location-5",
+//           type: "location",
+//           title: "Fontainhas",
+//           category: "beautiful",
+//           duration: 90,
+//           cost: 100,
+//         },
+//         {
+//           id: "lunch-2",
+//           type: "meal",
+//           mealType: "lunch",
+//           title: "Lunch",
+//           duration: 60,
+//           cost: 500,
+//           options: [
+//             "Viva Panjim",
+//             "Ritz Classic",
+//             "Kokni Kanteen",
+//           ],
+//         },
+//         {
+//           id: "dinner-2",
+//           type: "meal",
+//           mealType: "dinner",
+//           title: "Dinner",
+//           duration: 60,
+//           cost: 600,
+//           options: [
+//             "The Fisherman's Wharf",
+//             "Black Sheep Bistro",
+//             "Bombil",
+//           ],
+//         },
+//         {
+//           id: "stay-2",
+//           type: "stay",
+//           title: "Night Stay",
+//           location: "Panjim",
+//           checkIn: "Day 2",
+//           checkOut: "Day 3",
+//           options: [
+//             "Ginger Goa Panjim",
+//             "WelcomHeritage Panjim Inn",
+//             "Country Inn Panjim",
+//           ],
+//         },
+//       ],
+//     },
 
-    {
-      id: "day-3",
-      dayNumber: 3,
-      date: "Wednesday",
-      items: [
-        {
-          id: "breakfast-3",
-          type: "meal",
-          mealType: "breakfast",
-          title: "Breakfast",
-          duration: 45,
-          cost: 300,
-          options: [
-            "Artjuna Cafe",
-            "German Bakery",
-            "Baba Au Rhum",
-          ],
-        },
-        {
-          id: "location-6",
-          type: "location",
-          title: "Chapora Fort",
-          category: "should-visit",
-          duration: 90,
-          cost: 0,
-        },
-        {
-          id: "location-7",
-          type: "location",
-          title: "Anjuna Beach",
-          category: "should-visit",
-          duration: 120,
-          cost: 0,
-        },
-        {
-          id: "lunch-3",
-          type: "meal",
-          mealType: "lunch",
-          title: "Lunch",
-          duration: 60,
-          cost: 500,
-          options: [
-            "Burger Factory",
-            "Curlies",
-            "Purple Martini",
-          ],
-        },
-        {
-          id: "dinner-3",
-          type: "meal",
-          mealType: "dinner",
-          title: "Dinner",
-          duration: 60,
-          cost: 600,
-          options: [
-            "Thalassa",
-            "Titlie",
-            "Antares",
-          ],
-        },
-        {
-          id: "stay-3",
-          type: "stay",
-          title: "Night Stay",
-          location: "Anjuna / Vagator",
-          checkIn: "Day 3",
-          checkOut: "Day 4",
-          options: [
-            "The Ivy Anjuna",
-            "W Goa",
-            "Casa Vagator",
-          ],
-        },
-      ],
-    },
+//     {
+//       id: "day-3",
+//       dayNumber: 3,
+//       date: "Wednesday",
+//       items: [
+//         {
+//           id: "breakfast-3",
+//           type: "meal",
+//           mealType: "breakfast",
+//           title: "Breakfast",
+//           duration: 45,
+//           cost: 300,
+//           options: [
+//             "Artjuna Cafe",
+//             "German Bakery",
+//             "Baba Au Rhum",
+//           ],
+//         },
+//         {
+//           id: "location-6",
+//           type: "location",
+//           title: "Chapora Fort",
+//           category: "should-visit",
+//           duration: 90,
+//           cost: 0,
+//         },
+//         {
+//           id: "location-7",
+//           type: "location",
+//           title: "Anjuna Beach",
+//           category: "should-visit",
+//           duration: 120,
+//           cost: 0,
+//         },
+//         {
+//           id: "lunch-3",
+//           type: "meal",
+//           mealType: "lunch",
+//           title: "Lunch",
+//           duration: 60,
+//           cost: 500,
+//           options: [
+//             "Burger Factory",
+//             "Curlies",
+//             "Purple Martini",
+//           ],
+//         },
+//         {
+//           id: "dinner-3",
+//           type: "meal",
+//           mealType: "dinner",
+//           title: "Dinner",
+//           duration: 60,
+//           cost: 600,
+//           options: [
+//             "Thalassa",
+//             "Titlie",
+//             "Antares",
+//           ],
+//         },
+//         {
+//           id: "stay-3",
+//           type: "stay",
+//           title: "Night Stay",
+//           location: "Anjuna / Vagator",
+//           checkIn: "Day 3",
+//           checkOut: "Day 4",
+//           options: [
+//             "The Ivy Anjuna",
+//             "W Goa",
+//             "Casa Vagator",
+//           ],
+//         },
+//       ],
+//     },
 
-    {
-      id: "day-4",
-      dayNumber: 4,
-      date: "Thursday",
-      items: [
-        {
-          id: "breakfast-4",
-          type: "meal",
-          mealType: "breakfast",
-          title: "Breakfast",
-          duration: 45,
-          cost: 300,
-          options: [
-            "Cafe Chocolatti",
-            "Mojigao",
-            "Ruta's Roadhouse",
-          ],
-        },
-        {
-          id: "location-8",
-          type: "location",
-          title: "Palolem Beach",
-          category: "must-visit",
-          duration: 150,
-          cost: 0,
-        },
-        {
-          id: "location-9",
-          type: "location",
-          title: "Cola Beach",
-          category: "beautiful",
-          duration: 120,
-          cost: 100,
-        },
-        {
-          id: "lunch-4",
-          type: "meal",
-          mealType: "lunch",
-          title: "Lunch",
-          duration: 60,
-          cost: 500,
-          options: [
-            "Vinayak Family Restaurant",
-            "Gunpowder",
-            "Mum's Kitchen",
-          ],
-        },
-        {
-          id: "stay-4",
-          type: "stay",
-          title: "Night Stay",
-          location: "Candolim / Panjim",
-          checkIn: "Day 4",
-          checkOut: "Trip end",
-          options: [
-            "Novotel Candolim",
-            "Taj Cidade de Goa",
-            "Vivanta Panaji",
-          ],
-        },
-      ],
-    },
-  ],
-};
+//     {
+//       id: "day-4",
+//       dayNumber: 4,
+//       date: "Thursday",
+//       items: [
+//         {
+//           id: "breakfast-4",
+//           type: "meal",
+//           mealType: "breakfast",
+//           title: "Breakfast",
+//           duration: 45,
+//           cost: 300,
+//           options: [
+//             "Cafe Chocolatti",
+//             "Mojigao",
+//             "Ruta's Roadhouse",
+//           ],
+//         },
+//         {
+//           id: "location-8",
+//           type: "location",
+//           title: "Palolem Beach",
+//           category: "must-visit",
+//           duration: 150,
+//           cost: 0,
+//         },
+//         {
+//           id: "location-9",
+//           type: "location",
+//           title: "Cola Beach",
+//           category: "beautiful",
+//           duration: 120,
+//           cost: 100,
+//         },
+//         {
+//           id: "lunch-4",
+//           type: "meal",
+//           mealType: "lunch",
+//           title: "Lunch",
+//           duration: 60,
+//           cost: 500,
+//           options: [
+//             "Vinayak Family Restaurant",
+//             "Gunpowder",
+//             "Mum's Kitchen",
+//           ],
+//         },
+//         {
+//           id: "stay-4",
+//           type: "stay",
+//           title: "Night Stay",
+//           location: "Candolim / Panjim",
+//           checkIn: "Day 4",
+//           checkOut: "Trip end",
+//           options: [
+//             "Novotel Candolim",
+//             "Taj Cidade de Goa",
+//             "Vivanta Panaji",
+//           ],
+//         },
+//       ],
+//     },
+//   ],
+// };
 
 // ============================================================
 // CATEGORY INFORMATION
@@ -423,13 +424,12 @@ const categoryInfo = {
 // ============================================================
 
 function Itinerary() {
-  const [trip, setTrip] = useState(initialTrip);
-
+  const [trip, setTrip] = useState(null);
   const [selectedDay, setSelectedDay] = useState(0);
-
   const [editingItem, setEditingItem] = useState(null);
-
   const [showSuggestions, setShowSuggestions] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -438,6 +438,71 @@ function Itinerary() {
       },
     }),
   );
+
+  useEffect(() => {
+    async function fetchTrip() {
+      try {
+        setLoading(true);
+        setError("");
+  
+        const response = await fetch(
+          "http://localhost:5000/api/trips/generate",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from: "Pune",
+              destination: "Goa",
+              days: 2,
+            }),
+          },
+        );
+  
+        if (!response.ok) {
+          throw new Error("Failed to generate trip");
+        }
+  
+        const data = await response.json();
+  
+        setTrip(data);
+      } catch (error) {
+        console.error("Trip fetch error:", error);
+        setError("Unable to load trip plan.");
+      } finally {
+        setLoading(false);
+      }
+    }
+  
+    fetchTrip();
+  }, []);
+
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-100">
+        <div className="text-center">
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" />
+  
+          <p className="mt-4 text-sm font-bold text-slate-500">
+            Creating your trip...
+          </p>
+        </div>
+      </main>
+    );
+  }
+  
+  if (error || !trip) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
+        <div className="rounded-2xl bg-white p-6 text-center shadow-lg">
+          <p className="text-sm font-bold text-red-500">
+            {error || "Trip could not be loaded."}
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   const currentDay = trip.itinerary[selectedDay];
 
@@ -936,81 +1001,7 @@ function Itinerary() {
               </div>
             )}
 
-            {/* Day navigation */}
-
-            <div
-              className="
-                mt-7
-                flex
-                items-center
-                justify-between
-                border-t
-                border-slate-100
-                pt-5
-              "
-            >
-              <button
-                type="button"
-                disabled={selectedDay === 0}
-                onClick={() =>
-                  setSelectedDay((current) => Math.max(0, current - 1))
-                }
-                className="
-                  flex
-                  items-center
-                  gap-2
-                  rounded-full
-                  px-4
-                  py-2
-                  text-xs
-                  font-bold
-                  text-slate-500
-                  transition
-                  hover:bg-slate-50
-                  disabled:opacity-30
-                "
-              >
-                <ChevronLeft size={16} />
-                Previous
-              </button>
-
-              <span
-                className="
-                  text-[10px]
-                  font-bold
-                  text-slate-400
-                "
-              >
-                {selectedDay + 1} / {trip.days}
-              </span>
-
-              <button
-                type="button"
-                disabled={selectedDay === trip.itinerary.length - 1}
-                onClick={() =>
-                  setSelectedDay((current) =>
-                    Math.min(trip.itinerary.length - 1, current + 1),
-                  )
-                }
-                className="
-                  flex
-                  items-center
-                  gap-2
-                  rounded-full
-                  px-4
-                  py-2
-                  text-xs
-                  font-bold
-                  text-slate-500
-                  transition
-                  hover:bg-slate-50
-                  disabled:opacity-30
-                "
-              >
-                Next
-                <ChevronRight size={16} />
-              </button>
-            </div>
+            
           </section>
 
           {/* =================================================

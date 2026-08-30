@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   MapPin,
   Minus,
@@ -14,20 +15,65 @@ const roadPath = `M 25 220
   C 1050 225, 1120 205, 1175 70`;
 
 function TripSetup() {
+  const navigate = useNavigate();
   const [from, setFrom] = useState("");
   const [destination, setDestination] = useState("");
   const [days, setDays] = useState(4);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-
-    const tripData = {
-      from,
-      destination,
-      days,
-    };
-
-    console.log("Trip:", tripData);
+  
+    if (!from.trim() || !destination.trim()) {
+      setError("Please enter your starting location and destination.");
+      return;
+    }
+  
+    try {
+      setLoading(true);
+      setError("");
+  
+      const response = await fetch(
+        "http://localhost:5000/api/trips/generate",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: from.trim(),
+            destination: destination.trim(),
+            days: Number(days),
+          }),
+        },
+      );
+  
+      const data = await response.json();
+  
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to generate trip",
+        );
+      }
+  
+      // Keep the generated trip so it survives page navigation/refresh.
+      sessionStorage.setItem(
+        "tripPlan",
+        JSON.stringify(data),
+      );
+  
+      // Move to itinerary page.
+      navigate("/itinerary", { state: { trip: data } });
+    } catch (error) {
+      console.error("Trip generation error:", error);
+  
+      setError(
+        error.message || "Unable to generate your trip.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -653,48 +699,56 @@ function TripSetup() {
             {/* BUTTON */}
 
             <button
-              type="submit"
-              className="
-                group
-                mt-3
-                flex
-                items-center
-                gap-4
-                rounded-full
-                bg-blue-600
-                py-3
-                pl-6
-                pr-3
-                text-sm
-                font-extrabold
-                text-white
-                shadow-[0_12px_30px_rgba(37,99,235,0.4)]
-                transition-all
-                duration-300
-                hover:-translate-y-1
-                hover:bg-blue-700
-                hover:shadow-[0_18px_40px_rgba(37,99,235,0.45)]
-                active:scale-95
-                sm:text-base
-              "
-            >
-              Let's Plan My Trip
-              <span
-                className="
-                  flex
-                  h-9
-                  w-9
-                  items-center
-                  justify-center
-                  rounded-full
-                  bg-white/15
-                  transition
-                  group-hover:translate-x-1
-                "
-              >
-                <ArrowRight size={19} />
-              </span>
-            </button>
+  type="submit"
+  disabled={loading}
+  className="
+    group
+    mt-3
+    flex
+    items-center
+    gap-4
+    rounded-full
+    bg-blue-600
+    py-3
+    pl-6
+    pr-3
+    text-sm
+    font-extrabold
+    text-white
+    shadow-[0_12px_30px_rgba(37,99,235,0.4)]
+    transition-all
+    duration-300
+    hover:-translate-y-1
+    hover:bg-blue-700
+    active:scale-95
+    disabled:cursor-not-allowed
+    disabled:opacity-60
+    sm:text-base
+  "
+>
+  {loading ? "Planning your trip..." : "Let's Plan My Trip"}
+
+  <span
+    className="
+      flex
+      h-9
+      w-9
+      items-center
+      justify-center
+      rounded-full
+      bg-white/15
+      transition
+      group-hover:translate-x-1
+    "
+  >
+    <ArrowRight size={19} />
+  </span>
+</button>
+{error && (
+  <p className="mt-2 text-center text-xs font-bold text-red-600">
+    {error}
+  </p>
+)}
           </div>
         </form>
       </div>
