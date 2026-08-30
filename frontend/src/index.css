@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+
+/* =====================================================
+   ROAD DASH ANIMATION
+===================================================== */
+
+@keyframes roadDash {
+  to {
+    stroke-dashoffset: -350px;
+  }
+}
+
+
+/* =====================================================
+   PIN FLOAT
+===================================================== */
+
+@keyframes pinFloat {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
