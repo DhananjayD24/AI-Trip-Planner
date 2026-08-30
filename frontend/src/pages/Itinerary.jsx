@@ -405,17 +405,17 @@ import { useLocation, useNavigate } from "react-router-dom";
 const categoryInfo = {
   "must-visit": {
     label: "Must Visit",
-    className: "bg-red-50 text-red-600 border-red-100",
+    className: "bg-red-100 text-red-700 border-red-300",
   },
 
   beautiful: {
     label: "Beautiful",
-    className: "bg-emerald-50 text-emerald-600 border-emerald-100",
+    className: "hidden",
   },
 
   "should-visit": {
     label: "Should Also Visit",
-    className: "bg-blue-50 text-blue-600 border-blue-100",
+    className: "hidden",
   },
 };
 
@@ -430,6 +430,8 @@ function Itinerary() {
   const [showSuggestions, setShowSuggestions] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -440,43 +442,35 @@ function Itinerary() {
   );
 
   useEffect(() => {
-    async function fetchTrip() {
+    function loadTrip() {
       try {
         setLoading(true);
         setError("");
-  
-        const response = await fetch(
-          "http://localhost:5000/api/trips/generate",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              from: "Pune",
-              destination: "Goa",
-              days: 2,
-            }),
-          },
-        );
-  
-        if (!response.ok) {
-          throw new Error("Failed to generate trip");
+
+        const routeTrip = location.state?.trip;
+        if (routeTrip) {
+          setTrip(routeTrip);
+          return;
         }
-  
-        const data = await response.json();
-  
-        setTrip(data);
+
+        const storedTrip = sessionStorage.getItem("tripPlan");
+        if (storedTrip) {
+          const parsedTrip = JSON.parse(storedTrip);
+          setTrip(parsedTrip);
+          return;
+        }
+
+        navigate("/", { replace: true });
       } catch (error) {
-        console.error("Trip fetch error:", error);
+        console.error("Trip load error:", error);
         setError("Unable to load trip plan.");
       } finally {
         setLoading(false);
       }
     }
-  
-    fetchTrip();
-  }, []);
+
+    loadTrip();
+  }, [location.state, navigate]);
 
   if (loading) {
     return (
@@ -669,29 +663,26 @@ function Itinerary() {
       >
         {/* Intro */}
 
-        <div className="mb-6">
-
+        <div className="mb-5">
           <h2
             className="
-              mt-2
-              text-2xl
+              text-3xl
               font-black
               tracking-tight
-              sm:text-3xl
+              sm:text-4xl
             "
           >
-            Plan every moment your way.
+            Your Itinerary
           </h2>
 
           <p
             className="
-              mt-1
+              mt-2
               text-sm
-              text-black-600
+              text-slate-700
             "
           >
-            Drag places and activities to change their order. Edit or remove
-            anything you want.
+            Organize your trip. Drag to reorder, edit details, or remove items.
           </p>
         </div>
 
@@ -715,25 +706,25 @@ function Itinerary() {
               type="button"
               onClick={() => setSelectedDay(index)}
               className={`
-                  min-w-[110px]
-                  rounded-2xl
+                 min-w-[100px]
+                 rounded-xl
                   border
-                  px-4
-                  py-3
+                 px-3
+                 py-2
                   text-left
                   transition
                   ${
                     selectedDay === index
                       ? "border-blue-500 bg-blue-600 text-white shadow-lg shadow-blue-600/25"
-                      : "border-white/70 bg-white/60 text-slate-600 backdrop-blur-xl"
+                     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                   }
                 `}
             >
-              <div className="text-[10px] font-bold uppercase opacity-70">
+             <div className="text-xs font-bold uppercase opacity-70">
                 Day {day.dayNumber}
               </div>
 
-              <div className="mt-1 text-sm font-black">{day.date}</div>
+             <div className="mt-0.5 text-xs font-semibold">{day.items.length} items</div>
             </button>
           ))}
         </div>
@@ -764,13 +755,12 @@ function Itinerary() {
               className="
                 sticky
                 top-[100px]
-                rounded-[24px]
+                rounded-xl
                 border
-                border-white/70
-                bg-white/65
+                border-slate-200
+                bg-white
                 p-3
-                shadow-[0_15px_45px_rgba(30,50,80,0.12)]
-                backdrop-blur-xl
+                shadow-sm
               "
             >
               <div
@@ -782,10 +772,10 @@ function Itinerary() {
                   font-extrabold
                   uppercase
                   tracking-widest
-                  text-slate-400
+                  text-slate-500
                 "
               >
-                Your Days
+                Trip Days
               </div>
 
               <div className="space-y-1">
@@ -796,24 +786,24 @@ function Itinerary() {
                     onClick={() => setSelectedDay(index)}
                     className={`
                         w-full
-                        rounded-xl
+                        rounded-lg
                         px-3
-                        py-3
+                        py-2.5
                         text-left
                         transition
                         ${
                           selectedDay === index
                             ? "bg-blue-600 text-white shadow-md"
-                            : "text-slate-600 hover:bg-slate-50"
+                            : "text-slate-700 hover:bg-slate-100"
                         }
                       `}
                   >
                     <div
                       className="
-                          text-[10px]
+                          text-xs
                           font-bold
                           uppercase
-                          opacity-70
+                          opacity-75
                         "
                     >
                       Day {day.dayNumber}
@@ -821,22 +811,12 @@ function Itinerary() {
 
                     <div
                       className="
-                          mt-1
-                          text-sm
-                          font-black
-                        "
-                    >
-                      {day.date}
-                    </div>
-
-                    <div
-                      className="
-                          mt-1
-                          text-[10px]
+                          mt-0.5
+                          text-xs
                           opacity-70
                         "
                     >
-                      {day.items.length} activities
+                      {day.items.length} items
                     </div>
                   </button>
                 ))}
@@ -851,13 +831,12 @@ function Itinerary() {
           <section
             className="
               min-w-0
-              rounded-[28px]
+              rounded-xl
               border
-              border-white/70
-              bg-white/70
-              p-4
-              shadow-[0_15px_45px_rgba(30,50,80,0.14)]
-              backdrop-blur-xl
+              border-slate-200
+              bg-white
+              p-5
+              shadow-sm
               sm:p-6
             "
           >
@@ -874,27 +853,25 @@ function Itinerary() {
               "
             >
               <div>
-                <div
+                <h2
                   className="
-                    text-[10px]
-                    font-extrabold
-                    uppercase
-                    tracking-[0.18em]
-                    text-blue-600
+                    text-3xl
+                    font-black
+                    tracking-tight
                   "
                 >
                   Day {currentDay.dayNumber}
-                </div>
+                </h2>
 
-                <h3
+                <p
                   className="
-                    mt-1
-                    text-2xl
-                    font-black
+                    mt-2
+                    text-sm
+                    text-slate-600
                   "
                 >
-                  {currentDay.date}
-                </h3>
+                  {currentDay.items.length} activities planned
+                </p>
               </div>
 
               <div
@@ -1019,15 +996,14 @@ function Itinerary() {
               {/* Suggested places */}
 
               <div
-                className="
-                  rounded-[24px]
-                  border
-                  border-white/70
-                  bg-white/65
-                  p-4
-                  shadow-[0_15px_45px_rgba(30,50,80,0.12)]
-                  backdrop-blur-xl
-                "
+               className="
+                 rounded-xl
+                 border
+                 border-slate-200
+                 bg-white
+                 p-4
+                 shadow-sm
+               "
               >
                 <button
                   type="button"
@@ -1094,15 +1070,14 @@ function Itinerary() {
               {/* Stay options */}
 
               <div
-                className="
-                  rounded-[24px]
-                  border
-                  border-white/70
-                  bg-white/65
-                  p-4
-                  shadow-[0_15px_45px_rgba(30,50,80,0.12)]
-                  backdrop-blur-xl
-                "
+               className="
+                 rounded-xl
+                 border
+                 border-slate-200
+                 bg-white
+                 p-4
+                 shadow-sm
+               "
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-blue-600">
@@ -1395,9 +1370,7 @@ function MealIcon({ type }) {
 // ============================================================
 
 function CategoryTag({ category }) {
-  const info = categoryInfo[category];
-
-  if (!info) return null;
+  if (category !== "must-visit") return null;
 
   return (
     <span
@@ -1410,10 +1383,10 @@ function CategoryTag({ category }) {
         font-extrabold
         uppercase
         tracking-wide
-        ${info.className}
+        bg-red-100 text-red-700 border-red-300
       `}
     >
-      {info.label}
+      Must Visit
     </span>
   );
 }

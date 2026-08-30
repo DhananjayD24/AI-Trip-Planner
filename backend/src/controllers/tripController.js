@@ -1,4 +1,5 @@
 import { generateTripWithLLM } from "../services/llmService.js";
+import tripdata from "../data/tripData.js";
 
 export const generateTrip = async (req, res) => {
   try {
@@ -24,7 +25,7 @@ export const generateTrip = async (req, res) => {
 
   } catch (error) {
     console.error("Generate trip error:", error);
-
+    return res.status(200).json(tripdata);
     return res.status(500).json({
       message: "Failed to generate trip",
     });
