@@ -430,6 +430,8 @@ function Itinerary() {
   const [showSuggestions, setShowSuggestions] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -440,43 +442,35 @@ function Itinerary() {
   );
 
   useEffect(() => {
-    async function fetchTrip() {
+    function loadTrip() {
       try {
         setLoading(true);
         setError("");
-  
-        const response = await fetch(
-          "http://localhost:5000/api/trips/generate",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              from: "Pune",
-              destination: "Goa",
-              days: 2,
-            }),
-          },
-        );
-  
-        if (!response.ok) {
-          throw new Error("Failed to generate trip");
+
+        const routeTrip = location.state?.trip;
+        if (routeTrip) {
+          setTrip(routeTrip);
+          return;
         }
-  
-        const data = await response.json();
-  
-        setTrip(data);
+
+        const storedTrip = sessionStorage.getItem("tripPlan");
+        if (storedTrip) {
+          const parsedTrip = JSON.parse(storedTrip);
+          setTrip(parsedTrip);
+          return;
+        }
+
+        navigate("/", { replace: true });
       } catch (error) {
-        console.error("Trip fetch error:", error);
+        console.error("Trip load error:", error);
         setError("Unable to load trip plan.");
       } finally {
         setLoading(false);
       }
     }
-  
-    fetchTrip();
-  }, []);
+
+    loadTrip();
+  }, [location.state, navigate]);
 
   if (loading) {
     return (
