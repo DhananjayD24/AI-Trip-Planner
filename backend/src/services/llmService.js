@@ -15,197 +15,96 @@ console.log(
   );
 
 const tripSchema = {
-  type: "object",
-
-  properties: {
-    from: {
-      type: "string",
-    },
-
-    destination: {
-      type: "string",
-    },
-
-    days: {
-      type: "integer",
-    },
-
-    suggestedPlaces: {
-      type: "array",
-
-      items: {
-        type: "object",
-
-        properties: {
-          id: {
-            type: "string",
-          },
-
-          title: {
-            type: "string",
-          },
-
-          category: {
-            type: "string",
-            enum: [
-              "must-visit",
-              "beautiful",
-              "should-visit",
-            ],
-          },
-
-          duration: {
-            type: "integer",
-          },
-
-          cost: {
-            type: "number",
+  oneOf: [
+    {
+      type: "object",
+      properties: {
+        from: { type: "string" },
+        destination: { type: "string" },
+        days: { type: "integer" },
+        suggestedPlaces: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              title: { type: "string" },
+              category: {
+                type: "string",
+                enum: ["must-visit", "beautiful", "should-visit"],
+              },
+              duration: { type: "integer" },
+              cost: { type: "number" },
+            },
+            required: ["id", "title", "category", "duration", "cost"],
+            additionalProperties: false,
           },
         },
-
-        required: [
-          "id",
-          "title",
-          "category",
-          "duration",
-          "cost",
-        ],
-
-        additionalProperties: false,
-      },
-    },
-
-    itinerary: {
-      type: "array",
-
-      items: {
-        type: "object",
-
-        properties: {
-          id: {
-            type: "string",
-          },
-
-          dayNumber: {
-            type: "integer",
-          },
-
-          date: {
-            type: "string",
-          },
-
+        itinerary: {
+          type: "array",
           items: {
-            type: "array",
-
-            items: {
-              type: "object",
-
-              properties: {
-                id: {
-                  type: "string",
-                },
-
-                type: {
-                  type: "string",
-                  enum: [
-                    "meal",
-                    "location",
-                    "stay",
-                  ],
-                },
-
-                mealType: {
-                  type: ["string", "null"],
-                  enum: [
-                    "breakfast",
-                    "lunch",
-                    "dinner",
-                    null,
-                  ],
-                },
-
-                title: {
-                  type: "string",
-                },
-
-                category: {
-                  type: ["string", "null"],
-                  enum: [
-                    "must-visit",
-                    "beautiful",
-                    "should-visit",
-                    null,
-                  ],
-                },
-
-                duration: {
-                  type: ["integer", "null"],
-                },
-
-                cost: {
-                  type: ["number", "null"],
-                },
-
-                location: {
-                  type: ["string", "null"],
-                },
-
-                options: {
-                  type: "array",
-                  items: {
-                    type: "string",
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              dayNumber: { type: "integer" },
+              date: { type: "string" },
+              items: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string" },
+                    type: { type: "string", enum: ["meal", "location", "stay"] },
+                    mealType: {
+                      type: ["string", "null"],
+                      enum: ["breakfast", "lunch", "dinner", null],
+                    },
+                    title: { type: "string" },
+                    category: {
+                      type: ["string", "null"],
+                      enum: ["must-visit", "beautiful", "should-visit", null],
+                    },
+                    duration: { type: ["integer", "null"] },
+                    cost: { type: ["number", "null"] },
+                    location: { type: ["string", "null"] },
+                    options: { type: "array", items: { type: "string" } },
+                    checkIn: { type: ["string", "null"] },
+                    checkOut: { type: ["string", "null"] },
                   },
-                },
-
-                checkIn: {
-                  type: ["string", "null"],
-                },
-
-                checkOut: {
-                  type: ["string", "null"],
+                  required: [
+                    "id",
+                    "type",
+                    "mealType",
+                    "title",
+                    "category",
+                    "duration",
+                    "cost",
+                    "location",
+                    "options",
+                    "checkIn",
+                    "checkOut",
+                  ],
+                  additionalProperties: false,
                 },
               },
-
-              required: [
-                "id",
-                "type",
-                "mealType",
-                "title",
-                "category",
-                "duration",
-                "cost",
-                "location",
-                "options",
-                "checkIn",
-                "checkOut",
-              ],
-
-              additionalProperties: false,
             },
+            required: ["id", "dayNumber", "date", "items"],
+            additionalProperties: false,
           },
         },
-
-        required: [
-          "id",
-          "dayNumber",
-          "date",
-          "items",
-        ],
-
-        additionalProperties: false,
       },
+      required: ["from", "destination", "days", "suggestedPlaces", "itinerary"],
+      additionalProperties: false,
     },
-  },
-
-  required: [
-    "from",
-    "destination",
-    "days",
-    "suggestedPlaces",
-    "itinerary",
+    {
+      type: "object",
+      properties: {
+        error: { type: "string" },
+      },
+      required: ["error"],
+      additionalProperties: false,
+    },
   ],
-
-  additionalProperties: false,
 };
 
 export const generateTripWithLLM = async ({
@@ -225,7 +124,10 @@ export const generateTripWithLLM = async ({
     - Duration = minutes.
     - Costs = approximate INR.
     - Create exactly ${days} itinerary days.
-    
+    - If the trip request is invalid, unrealistic, empty, or not a real travel scenario, return:
+      { "error": "We couldn't generate a trip for these details. Please enter real locations and a valid number of days." }
+    - Do not invent a trip for impossible inputs.
+     
     SUGGESTED PLACES:
     - Generate useful sightseeing places around the destination.
     - Categorize each place as exactly: must-visit, beautiful, or should-visit.

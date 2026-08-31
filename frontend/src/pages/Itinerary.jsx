@@ -472,6 +472,12 @@ function Itinerary() {
     loadTrip();
   }, [location.state, navigate]);
 
+  useEffect(() => {
+    if (trip) {
+      sessionStorage.setItem("tripPlan", JSON.stringify(trip));
+    }
+  }, [trip]);
+
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-100">
@@ -523,21 +529,47 @@ function Itinerary() {
   // ==========================================================
 
   function deleteItem(itemId) {
-    setTrip((current) => ({
-      ...current,
+    setTrip((current) => {
+      const removedItem = current.itinerary
+        .flatMap((day) => day.items)
+        .find((item) => item.id === itemId);
 
-      itinerary: current.itinerary.map((day, index) => {
-        if (index !== selectedDay) {
-          return day;
-        }
+      const nextSuggestedPlaces = [...current.suggestedPlaces];
 
-        return {
-          ...day,
+      if (
+        removedItem?.type === "location" &&
+        removedItem.title &&
+        !nextSuggestedPlaces.some((place) => place.title === removedItem.title)
+      ) {
+        nextSuggestedPlaces.push({
+          id: `suggested-${removedItem.title
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`,
+          title: removedItem.title,
+          category: removedItem.category || "beautiful",
+          duration: removedItem.duration || 60,
+          cost: Number(removedItem.cost || 0),
+        });
+      }
 
-          items: day.items.filter((item) => item.id !== itemId),
-        };
-      }),
-    }));
+      return {
+        ...current,
+
+        suggestedPlaces: nextSuggestedPlaces,
+
+        itinerary: current.itinerary.map((day, index) => {
+          if (index !== selectedDay) {
+            return day;
+          }
+
+          return {
+            ...day,
+
+            items: day.items.filter((item) => item.id !== itemId),
+          };
+        }),
+      };
+    });
   }
 
   // ==========================================================
@@ -640,8 +672,8 @@ function Itinerary() {
 
   return (
     <main className="relative min-h-screen overflow-x-hidden bg-sky-200 text-[#17213d]">
-      <div className="absolute inset-0 bg-[url('/travel-bg.jpg')] bg-cover bg-center bg-no-repeat" />
-      <div className="absolute inset-0 bg-white/25" />
+      <div className="absolute inset-0 bg-[url('/travel-bg.jpg')] bg-cover bg-center bg-no-repeat bg-fixed scale-105 filter blur-[1px]" />
+      <div className="absolute inset-0 bg-white/20" />
 
       
 
@@ -1416,6 +1448,30 @@ function OptionList({ label, options }) {
   );
 }
 
+function formatStayTiming(value) {
+  if (!value) {
+    return "—";
+  }
+
+  const text = String(value).trim();
+  const dayMatch = text.match(/day\s*(\d+)/i);
+  const timeMatch = text.match(/(\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm))/i);
+
+  if (dayMatch && timeMatch) {
+    return `Day ${dayMatch[1]} • ${timeMatch[1]}`;
+  }
+
+  if (dayMatch) {
+    return `Day ${dayMatch[1]}`;
+  }
+
+  if (timeMatch) {
+    return timeMatch[1];
+  }
+
+  return text;
+}
+
 function StayOptionCard({ stay }) {
   return (
     <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3">
@@ -1432,14 +1488,18 @@ function StayOptionCard({ stay }) {
           <div className="text-[8px] font-bold uppercase text-slate-400">
             Check-in
           </div>
-          <div className="mt-0.5 text-xs font-black">{stay.checkIn}</div>
+          <div className="mt-0.5 text-xs font-black">
+            {formatStayTiming(stay.checkIn)}
+          </div>
         </div>
 
         <div className="rounded-xl bg-white px-3 py-2">
           <div className="text-[8px] font-bold uppercase text-slate-400">
             Check-out
           </div>
-          <div className="mt-0.5 text-xs font-black">{stay.checkOut}</div>
+          <div className="mt-0.5 text-xs font-black">
+            {formatStayTiming(stay.checkOut)}
+          </div>
         </div>
       </div>
 
