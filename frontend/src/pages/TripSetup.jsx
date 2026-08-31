@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  MapPin,
-  Minus,
-  Plus,
-  ArrowRight,
-  Pencil,
-} from "lucide-react";
+import { MapPin, ArrowRight } from "lucide-react";
+import LocationCard from "../components/trip-setup/LocationCard";
+import DaysSelector from "../components/trip-setup/DaysSelector";
+import ErrorModal from "../components/trip-setup/ErrorModal";
 
 const roadPath = `M 25 220
   C 130 125, 210 110, 330 185
@@ -25,7 +22,7 @@ function TripSetup() {
 
   function openErrorModal(message) {
     setError(message);
-    setShowErrorModal(true);
+    setShowErrorModal(false);
   }
 
   async function handleSubmit(e) {
@@ -45,29 +42,28 @@ function TripSetup() {
     }
 
     if (!Number.isInteger(days) || days < 1 || days > 30) {
-      openErrorModal("Please choose a valid trip length between 1 and 30 days.");
+      openErrorModal(
+        "Please choose a valid trip length between 1 and 30 days.",
+      );
       return;
     }
 
     try {
       setLoading(true);
       setError("");
-      setShowErrorModal(false);
+      setShowErrorModal(true);
 
-      const response = await fetch(
-        "http://localhost:5000/api/trips/generate",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            from: cleanFrom,
-            destination: cleanDestination,
-            days: Number(days),
-          }),
+      const response = await fetch("http://localhost:5000/api/trips/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({
+          from: cleanFrom,
+          destination: cleanDestination,
+          days: Number(days),
+        }),
+      });
 
       const data = await response.json();
 
@@ -87,7 +83,8 @@ function TripSetup() {
     } catch (error) {
       console.error("Trip generation error:", error);
       openErrorModal(
-        error.message || "We couldn't generate a trip for these details. Please try different locations or a valid day count.",
+        error.message ||
+          "We couldn't generate a trip for these details. Please try different locations or a valid day count.",
       );
     } finally {
       setLoading(false);
@@ -184,155 +181,17 @@ function TripSetup() {
               FROM
           ================================================== */}
 
-          <div
-            className="
-              relative
-              z-30
-              w-full
-              md:absolute
-              md:left-0
-              md:top-[285px]
-              md:w-[250px]
-              lg:left-2
-              lg:w-[280px]
-            "
-          >
-            <div
-              className="
-                rounded-[24px]
-                border
-                border-white/70
-                bg-white/70
-                p-4
-                shadow-[0_15px_45px_rgba(30,50,80,0.16)]
-                backdrop-blur-xl
-                transition
-                duration-300
-                hover:-translate-y-1
-                hover:bg-white/85
-                sm:p-5
-              "
-            >
-              <div
-                className="
-                  mb-2
-                  flex
-                  items-center
-                  gap-2
-                  text-[10px]
-                  font-extrabold
-                  tracking-[0.18em]
-                  text-slate-500
-                "
-              >
-                <span className="h-2 w-2 rounded-full bg-blue-600" />
-                FROM
-              </div>
-
-              <div className="flex items-center gap-2">
-                <MapPin size={25} className="shrink-0 text-blue-600" />
-
-                <input
-                  type="text"
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                  placeholder="Starting location"
-                  required
-                  className="
-                    min-w-0
-                    flex-1
-                    border-none
-                    bg-transparent
-                    text-base
-                    font-bold
-                    text-[#17213d]
-                    outline-none
-                    placeholder:text-slate-400
-                  "
-                />
-
-                <Pencil size={16} className="shrink-0 text-slate-400" />
-              </div>
-            </div>
-          </div>
+          <LocationCard type="from" value={from} onChange={setFrom} />
 
           {/* =================================================
               TO
           ================================================== */}
 
-          <div
-            className="
-              relative
-              mt-3
-              z-30
-              w-full
-              md:absolute
-              md:right-0
-              md:top-[-30px]
-              md:mt-0
-              md:w-[250px]
-              lg:right-2
-              lg:w-[280px]
-            "
-          >
-            <div
-              className="
-                rounded-[24px]
-                border
-                border-white/70
-                bg-white/70
-                p-4
-                shadow-[0_15px_45px_rgba(30,50,80,0.16)]
-                backdrop-blur-xl
-                transition
-                duration-300
-                hover:-translate-y-1
-                hover:bg-white/85
-                sm:p-5
-              "
-            >
-              <div
-                className="
-                  mb-2
-                  flex
-                  items-center
-                  gap-2
-                  text-[10px]
-                  font-extrabold
-                  tracking-[0.18em]
-                  text-slate-500
-                "
-              >
-                <span className="h-2 w-2 rounded-full bg-orange-500" />
-                TO
-              </div>
-
-              <div className="flex items-center gap-2">
-                <MapPin size={25} className="shrink-0 text-orange-500" />
-
-                <input
-                  type="text"
-                  value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
-                  placeholder="Where are you going?"
-                  required
-                  className="
-                    min-w-0
-                    flex-1
-                    border-none
-                    bg-transparent
-                    text-base
-                    font-bold
-                    text-[#17213d]
-                    outline-none
-                    placeholder:text-slate-400
-                  "
-                />
-
-                <Pencil size={16} className="shrink-0 text-slate-400" />
-              </div>
-            </div>
-          </div>
+          <LocationCard
+            type="to"
+            value={destination}
+            onChange={setDestination}
+          />
 
           {/* =================================================
               ROAD
@@ -611,115 +470,14 @@ function TripSetup() {
           >
             {/* DAYS */}
 
-            <div
-              className="
-                w-[280px]
-                rounded-[25px]
-                border
-                border-white/80
-                bg-white/70
-                px-5
-                py-4
-                shadow-[0_15px_50px_rgba(20,35,60,0.16)]
-                backdrop-blur-xl
-                sm:w-[350px]
-              "
-            >
-              <div
-                className="
-                  mb-3
-                  text-center
-                  text-sm
-                  font-extrabold
-                  text-[#17213d]
-                "
-              >
-                How many days?
-              </div>
-
-              <div
-                className="
-                  flex
-                  items-center
-                  justify-between
-                "
-              >
-                <button
-                  type="button"
-                  onClick={() => setDays(Math.max(1, days - 1))}
-                  className="
-                    flex
-                    h-10
-                    w-10
-                    items-center
-                    justify-center
-                    rounded-full
-                    bg-white/90
-                    text-blue-600
-                    shadow-md
-                    transition
-                    hover:scale-110
-                    hover:bg-blue-600
-                    hover:text-white
-                    active:scale-95
-                  "
-                >
-                  <Minus size={18} />
-                </button>
-
-                <div className="flex items-baseline gap-2">
-                  <span
-                    className="
-                      text-4xl
-                      font-black
-                      text-[#17213d]
-                    "
-                  >
-                    {days}
-                  </span>
-
-                  <span
-                    className="
-                      text-sm
-                      font-semibold
-                      text-slate-400
-                    "
-                  >
-                    {days === 1 ? "Day" : "Days"}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setDays(Math.min(30, days + 1))}
-                  className="
-                    flex
-                    h-10
-                    w-10
-                    items-center
-                    justify-center
-                    rounded-full
-                    bg-white/90
-                    text-blue-600
-                    shadow-md
-                    transition
-                    hover:scale-110
-                    hover:bg-blue-600
-                    hover:text-white
-                    active:scale-95
-                  "
-                >
-                  <Plus size={18} />
-                </button>
-              </div>
-            </div>
+            <DaysSelector days={days} setDays={setDays} />
 
             {/* BUTTON */}
 
             <button
-  type="submit"
-  disabled={loading}
-  className="
+              type="submit"
+              disabled={loading}
+              className="
     group
     mt-3
     flex
@@ -743,11 +501,11 @@ function TripSetup() {
     disabled:opacity-60
     sm:text-base
   "
->
-  {loading ? "Planning your trip..." : "Let's Plan My Trip"}
+            >
+              {loading ? "Planning your trip..." : "Let's Plan My Trip"}
 
-  <span
-    className="
+              <span
+                className="
       flex
       h-9
       w-9
@@ -758,57 +516,21 @@ function TripSetup() {
       transition
       group-hover:translate-x-1
     "
-  >
-    <ArrowRight size={19} />
-  </span>
-</button>
-{error && !showErrorModal && (
-  <p className="mt-2 text-center text-xs font-bold text-red-600">
-    {error}
-  </p>
-)}
+              >
+                <ArrowRight size={19} />
+              </span>
+            </button>
+            {error && !showErrorModal && (
+              <p className="mt-2 text-center text-xs font-bold text-red-600">
+                {error}
+              </p>
+            )}
           </div>
         </form>
       </div>
 
       {showErrorModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-[28px] border border-red-100 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.24)]">
-<div className="flex items-start justify-between gap-4">
-  <div>
-    <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-red-500">
-      Trip issue
-    </p>
-    <h3 className="mt-2 text-xl font-black text-[#17213d]">
-      Something needs attention
-    </h3>
-  </div>
-
-  <button
-    type="button"
-    onClick={() => setShowErrorModal(false)}
-    className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-700"
-    aria-label="Close error dialog"
-  >
-    ×
-  </button>
-</div>
-
-<p className="mt-4 text-sm leading-6 text-slate-600">
-  {error}
-</p>
-
-<div className="mt-6 flex justify-end">
-  <button
-    type="button"
-    onClick={() => setShowErrorModal(false)}
-    className="rounded-full bg-red-500 px-4 py-2 text-sm font-extrabold text-white shadow-md transition hover:bg-red-600"
-  >
-    Okay
-  </button>
-</div>
-          </div>
-        </div>
+        <ErrorModal error={error} onClose={() => setShowErrorModal(false)} />
       )}
     </main>
   );
