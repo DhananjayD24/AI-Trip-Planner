@@ -21,6 +21,32 @@ The generated plan includes:
 - hotel/stay options and date-based stay entries
 - approximate cost in INR and duration in minutes
 
+## Internship assignment context
+
+This app matches the Frontend Internship Assignment requirement for a Trip Planner project:
+- free-form text input is supported through the optional trip description field
+- the app calls a real LLM API through the backend, not directly from the browser
+- the model output is structured JSON, not raw chat text
+- the UI parses that JSON and renders interactive, stateful trip components
+- invalid or malformed model output is handled gracefully with error states and retries
+- the app works on mobile and keeps the flow clean and responsive
+
+### User action requirements covered
+- user enters starting location and destination
+- user chooses number of days
+- user can optionally describe trip style, interests, or preferences
+- user clicks the main plan button to generate a trip
+- user can modify itinerary items after generation
+- user can reorder, delete, and edit trip items in the planner
+- user can navigate across setup and itinerary screens without losing the plan
+
+### Important implementation notes
+- This is not a chatbot: the AI returns structured itinerary data that is parsed into UI components.
+- Loading, empty, and error states are included.
+- A backend proxy is used so the API key never ships to the frontend.
+- The backend keeps the trip description compact before sending to the LLM to reduce token costs and cold-start latency pressure.
+- A lightweight `/api/health/ping` endpoint is called on page reload to keep the backend warm and reduce cold start delays.
+
 ## Architecture
 
 The project is split into two main parts:
@@ -85,6 +111,29 @@ Frontend stores response in sessionStorage
            ↓
 Itinerary page renders day-wise trip plan
 ```
+
+## AI usage note
+
+This project used AI assistance during development for code generation, debugging, and UI refinements. The implementation itself was adapted to fit the assignment requirements and project architecture, and the final functional logic was reviewed and adjusted to match the intended behavior.
+
+## Time spent and known limitations
+
+- Target time budget: around 8 hours total
+- Actual implementation effort: focused on building the trip planner flow, API wiring, and UI polish
+- Known limitations:
+  - Gemini output depends on model reliability and may still occasionally return imperfect itinerary data, so validation is important
+  - the description is treated as a soft preference, not a strict requirement
+  - trip generation is limited by the LLM and destination suitability constraints
+
+## Cold start wake-up endpoint
+
+To reduce backend cold starts, the frontend sends a lightweight request on app load:
+
+```text
+GET /api/health/ping
+```
+
+This wakes the backend server before the user starts generating a trip. The request is intentionally low-overhead and failure-safe, so it does not block the app if the backend is still starting.
 
 ## Tech stack used
 

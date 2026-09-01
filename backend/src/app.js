@@ -10,6 +10,14 @@ app.use(express.json());
 
 app.use("/api/trips", tripRoutes);
 
+app.get("/api/health/ping", (req, res) => {
+  res.json({
+    ok: true,
+    message: "Trip Planner API is awake",
+    timestamp: new Date().toISOString(),
+  });
+});
+
 app.get("/", (req, res) => {
   res.json({
     message: "Trip Planner API is running",
