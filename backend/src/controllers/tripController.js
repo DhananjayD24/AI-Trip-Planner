@@ -14,7 +14,7 @@ export const generateTrip = async (req, res) => {
         message: "from, destination and days are required",
       });
     }
-    return res.status(200).json(tripdata);
+    
     const trip = await generateTripWithLLM({
       from,
       destination,
@@ -25,7 +25,7 @@ export const generateTrip = async (req, res) => {
 
   } catch (error) {
     console.error("Generate trip error:", error);
-    return res.status(200).json(tripdata);
+    //return res.status(200).json(tripdata);
     return res.status(500).json({
       message: "Failed to generate trip",
     });
