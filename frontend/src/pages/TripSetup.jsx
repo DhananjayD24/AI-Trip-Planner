@@ -16,13 +16,14 @@ function TripSetup() {
   const [from, setFrom] = useState("");
   const [destination, setDestination] = useState("");
   const [days, setDays] = useState(2);
+  const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showErrorModal, setShowErrorModal] = useState(false);
 
   function openErrorModal(message) {
     setError(message);
-    setShowErrorModal(false);
+    setShowErrorModal(true);
   }
 
   async function handleSubmit(e) {
@@ -51,35 +52,64 @@ function TripSetup() {
     try {
       setLoading(true);
       setError("");
-      setShowErrorModal(true);
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/trips/generate`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: cleanFrom,
-          destination: cleanDestination,
-          days: Number(days),
-        }),
-      });
-
-      const data = await response.json();
-
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/trips/generate`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: cleanFrom,
+            destination: cleanDestination,
+            days: Number(days),
+            description: description.trim(),
+          }),
+        }
+      );
+      
+      // Read as text first so an empty/non-JSON response doesn't crash
+      const responseText = await response.text();
+      
+      let data = null;
+      
+      if (responseText.trim()) {
+        try {
+          data = JSON.parse(responseText);
+        } catch (parseError) {
+          console.error("Invalid JSON from server:", responseText);
+      
+          throw new Error(
+            "The server returned an invalid response. Please try again."
+          );
+        }
+      }
+      
+      // Handle HTTP errors
       if (!response.ok) {
         throw new Error(
-          data.error || data.message || "Failed to generate trip",
+          data?.message ||
+            data?.error ||
+            `Failed to generate trip (${response.status})`
         );
       }
-
-      if (data.error) {
-        openErrorModal(data.error);
-        return;
+      
+      // Handle empty successful response
+      if (!data) {
+        throw new Error(
+          "The server returned an empty response. Please try again."
+        );
       }
-
+      
+      // Handle backend/application-level error
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      
       sessionStorage.setItem("tripPlan", JSON.stringify(data));
       navigate("/itinerary", { state: { trip: data } });
+      
     } catch (error) {
       console.error("Trip generation error:", error);
       openErrorModal(
@@ -197,22 +227,23 @@ function TripSetup() {
               ROAD
           ================================================== */}
 
-          <div
-            className="
-              relative
-              mx-1
-              mt-5
-              h-[220px]
-              sm:h-[280px]
-              md:absolute
-              md:left-[2%]
-              md:right-[2%]
-              md:top-[35px]
-              md:mx-0
-              md:mt-0
-              md:h-[min(370px,46vh)]
-            "
-          >
+<div
+  className="
+    relative
+    mx-1
+    mt-5
+    h-[200px]
+    sm:h-[240px]
+
+    md:absolute
+    md:left-[4%]
+    md:right-[4%]
+    md:top-[55px]
+    md:mx-0
+    md:mt-0
+    md:h-[280px]
+  "
+>
             <svg
               viewBox="0 0 1200 350"
               preserveAspectRatio="none"
@@ -449,83 +480,160 @@ function TripSetup() {
           </div>
 
           {/* =================================================
-              BOTTOM CONTROLS
-          ================================================== */}
+    BOTTOM CONTROLS
+================================================== */}
 
-          <div
-            className="
-              relative
-              mt-1
-              z-40
-              flex
-              w-full
-              flex-col
-              items-center
-              md:absolute
-              md:bottom-3
-              md:left-1/2
-              md:mt-0
-              md:-translate-x-1/2
-            "
-          >
-            {/* DAYS */}
-
-            <DaysSelector days={days} setDays={setDays} />
-
-            {/* BUTTON */}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="
-    group
-    mt-3
+<div
+  className="
+    relative
+    z-40
+    mx-auto
+    mt-4
     flex
+    w-full
+    max-w-[520px]
+    flex-col
     items-center
-    gap-4
-    rounded-full
-    bg-blue-600
-    py-3
-    pl-6
-    pr-3
-    text-sm
-    font-extrabold
-    text-white
-    shadow-[0_12px_30px_rgba(37,99,235,0.4)]
-    transition-all
-    duration-300
-    hover:-translate-y-1
-    hover:bg-blue-700
-    active:scale-95
-    disabled:cursor-not-allowed
-    disabled:opacity-60
-    sm:text-base
-  "
-            >
-              {loading ? "Planning your trip..." : "Let's Plan My Trip"}
+    gap-3
 
-              <span
-                className="
+    md:absolute
+    md:bottom-4
+    md:left-1/2
+    md:mt-0
+    md:-translate-x-1/2
+  "
+>
+  {/* ================================================
+      TRIP DESCRIPTION
+  ================================================= */}
+
+  <div className="w-full">
+    <div
+      className="
+        mb-1.5
+        flex
+        items-center
+        justify-between
+        px-2
+      "
+    >
+      <label
+        htmlFor="trip-description"
+        className="
+          text-xs
+          font-extrabold
+          text-[#17213d]
+        "
+      >
+        Add Trip description
+      </label>
+
+      <span className="text-[10px] font-medium text-slate-400">
+        Optional
+      </span>
+    </div>
+
+    <input
+      id="trip-description"
+      type="text"
+      value={description}
+      onChange={(e) => setDescription(e.target.value)}
+      placeholder="Beaches, food, nightlife, relaxed..."
+      maxLength={500}
+      className="
+        h-11
+        w-full
+        rounded-2xl
+        border
+        border-white/80
+        bg-white/80
+        px-4
+        text-sm
+        font-medium
+        text-[#17213d]
+        shadow-[0_8px_25px_rgba(20,35,60,0.10)]
+        backdrop-blur-xl
+        outline-none
+        transition
+
+        placeholder:text-slate-400
+
+        focus:border-blue-400
+        focus:ring-2
+        focus:ring-blue-100
+      "
+    />
+  </div>
+
+  {/* ================================================
+      DAYS
+  ================================================= */}
+
+  <DaysSelector
+    days={days}
+    setDays={setDays}
+  />
+
+  {/* ================================================
+      PLAN BUTTON
+  ================================================= */}
+
+  <button
+    type="submit"
+    disabled={loading}
+    className="
+      group
       flex
-      h-9
-      w-9
+      h-11
       items-center
       justify-center
+      gap-3
       rounded-full
-      bg-white/15
-      transition
-      group-hover:translate-x-1
+      bg-blue-600
+      px-5
+      text-sm
+      font-extrabold
+      text-white
+      shadow-[0_10px_25px_rgba(37,99,235,0.28)]
+      transition-all
+      duration-300
+
+      hover:-translate-y-0.5
+      hover:bg-blue-700
+
+      active:scale-95
+
+      disabled:cursor-not-allowed
+      disabled:opacity-60
     "
-              >
-                <ArrowRight size={19} />
-              </span>
-            </button>
-            {error && !showErrorModal && (
-              <p className="mt-2 text-center text-xs font-bold text-red-600">
-                {error}
-              </p>
-            )}
-          </div>
+  >
+    {loading ? "Planning..." : "Plan My Trip"}
+
+    <span
+      className="
+        flex
+        h-8
+        w-8
+        items-center
+        justify-center
+        rounded-full
+        bg-white/15
+        transition
+        group-hover:translate-x-1
+      "
+    >
+      <ArrowRight size={17} />
+    </span>
+  </button>
+
+  {/* ERROR */}
+
+  {error && !showErrorModal && (
+    <p className="text-center text-xs font-bold text-red-600">
+      {error}
+    </p>
+  )}
+</div>
         </form>
       </div>
 

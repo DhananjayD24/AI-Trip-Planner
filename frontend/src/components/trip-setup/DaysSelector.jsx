@@ -4,16 +4,16 @@ function DaysSelector({ days, setDays }) {
   return (
     <div
       className="
-        w-[280px]
+        w-65
         rounded-[25px]
         border
         border-white/80
         bg-white/70
         px-5
-        py-4
+        py-0
         shadow-[0_15px_50px_rgba(20,35,60,0.16)]
         backdrop-blur-xl
-        sm:w-[350px]
+        sm:w-70.5
       "
     >
       <div
@@ -40,7 +40,7 @@ function DaysSelector({ days, setDays }) {
           onClick={() => setDays(Math.max(1, days - 1))}
           className="
             flex
-            h-10
+            h-8
             w-10
             items-center
             justify-center
@@ -85,7 +85,7 @@ function DaysSelector({ days, setDays }) {
           onClick={() => setDays(Math.min(30, days + 1))}
           className="
             flex
-            h-10
+            h-8
             w-10
             items-center
             justify-center

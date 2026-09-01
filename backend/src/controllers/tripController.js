@@ -7,6 +7,7 @@ export const generateTrip = async (req, res) => {
       from,
       destination,
       days,
+      description,
     } = req.body;
 
     if (!from || !destination || !days) {
@@ -19,6 +20,7 @@ export const generateTrip = async (req, res) => {
       from,
       destination,
       days: Number(days),
+      description,
     });
 
     return res.status(200).json(trip);

@@ -14,6 +14,25 @@ console.log(
     process.env.GEMINI_API_KEY?.length,
   );
 
+const normalizeTripDescription = (description) => {
+  if (typeof description !== "string") {
+    return "";
+  }
+
+  const trimmed = description.trim();
+
+  if (!trimmed) {
+    return "";
+  }
+
+  return trimmed
+    .split(/\r?\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(" | ");
+};
+
 const tripSchema = {
   oneOf: [
     {
@@ -111,12 +130,25 @@ export const generateTripWithLLM = async ({
   from,
   destination,
   days,
+  description,
 }) => {
+    const compactDescription = normalizeTripDescription(description);
+    const descriptionContext = compactDescription
+      ? `
+    TRIP DESCRIPTION (soft preference only):
+    "${compactDescription}"
+    - If possible, make the itinerary align with this description.
+    - If the description conflicts with realistic travel planning, prioritize practical logistics and a realistic itinerary.
+    - Keep the description brief and use it as a preference, not a hard requirement.
+      `
+      : "";
+
     const prompt = `
     You are an expert travel itinerary planner.
-    
+     
     Generate a realistic ${days}-day trip from ${from} to ${destination}.
-    
+    ${descriptionContext}
+     
     OUTPUT:
     - Return ONLY JSON matching the provided schema.
     - Do not add, remove, or omit fields.
@@ -127,7 +159,7 @@ export const generateTripWithLLM = async ({
     - If the trip request is invalid, unrealistic, empty, or not a real travel scenario, return:
       { "error": "We couldn't generate a trip for these details. Please enter real locations and a valid number of days." }
     - Do not invent a trip for impossible inputs.
-     
+      
     SUGGESTED PLACES:
     - Generate useful sightseeing places around the destination.
     - Categorize each place as exactly: must-visit, beautiful, or should-visit.
@@ -141,6 +173,7 @@ export const generateTripWithLLM = async ({
     - Make the itinerary practical for a normal tourist.
     - Place overnight stays in geographically sensible locations.
     - Change hotel areas only when geographically useful; do not move hotels unnecessarily.
+    - If the trip description suggests certain interests or vibes, reflect them in the itinerary when practical.
     
     MEALS:
     - Include breakfast and dinner when appropriate.
